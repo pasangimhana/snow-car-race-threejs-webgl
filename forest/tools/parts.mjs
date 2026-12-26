@@ -1,0 +1,8 @@
+// lists the loose pieces on the right side of the helmet (box, points, bone): node tools/parts.mjs
+import { chromium } from 'playwright-core'
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
+try {
+  const g = await b.newPage(); g.on('pageerror', e => console.log('error:', String(e).slice(0, 500))); await g.goto('http://127.0.0.1:5390/render.html?w=320&q=1'); await g.waitForFunction('window.ready', null, { timeout: 30000 }); await g.evaluate('window.ready')
+  console.log(await g.evaluate(() => { const out = []; for (const q of app.stage.cars.items.filter(q => q.own && q.step === 'helmet')) { const G = q.mesh.geometry, p = G.attributes.position, I = G.index.array, n = p.count, up = Array.from({ length: n }, (_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, at = new Map(); for (let i = 0; i < n; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 20000)).join(); up[i] = at.get(k) ?? (at.set(k, i), i) } for (let t = 0; t < I.length; t += 3) { const a = root(I[t]); up[root(I[t + 1])] = a; up[root(I[t + 2])] = root(a) }
+    const B = new Map(); for (let i = 0; i < n; i++) { const r = root(i), b = B.get(r) ?? B.set(r, [9, 9, 9, -9, -9, -9, 0, G.attributes.si.getX(i)]).get(r); [p.getX(i), p.getY(i), p.getZ(i)].forEach((v, k) => { b[k] = Math.min(b[k], v); b[k + 3] = Math.max(b[k + 3], v) }); b[6]++ } for (const b of B.values()) if (b[3] > -.275) out.push(q.kind + ' ' + b.map(v => +v.toFixed(4)).join(' ')) } return out.join('\n') }))
+} catch (e) { console.log(String(e).slice(0, 400)) } finally { await b.close() }

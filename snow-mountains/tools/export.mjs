@@ -1,0 +1,13 @@
+// the film as a video, every picture drawn in order, none dropped: node tools/export.mjs <out.mp4> [height=360] [drawn width=1280] [quality=1.25; 1 for 4K, it takes a third less memory]      FULL=0 draws faster and coarser      FROM=<picture> TO=<picture> draws only that piece, without sound      REST=<ms> pauses after every picture, to go easy on the machine      (server on port 5390)
+import { chromium } from 'playwright-core'; import { spawn } from 'child_process'; import { FRAMES } from '../js/cut.js'
+const [, , out, H = 360, W = 1280, Q = 1.25] = process.argv, w = Math.round(H * 3840 / 1636 / 2) * 2, N = +(process.env.TO ?? FRAMES), A = +(process.env.FROM ?? 0), part = A > 0 || N < FRAMES
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: [...(process.env.GPU_FLAGS?.split(' ') ?? ['--use-angle=metal']), '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] }); let bad = 0
+try {
+  const g = await b.newPage(); g.on('pageerror', e => { bad++; console.log('error:', String(e).slice(0, 300)) }); await g.goto(`http://127.0.0.1:5390/render.html?w=${W}&q=${Q}&full=${process.env.FULL ?? 1}`); await g.waitForFunction('window.ready', null, { timeout: +(process.env.WAIT ?? 90000) }); console.log(JSON.stringify(await g.evaluate('window.ready')))
+  const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', '25', '-c:v', 'mjpeg', '-i', '-', ...(part ? [] : ['-i', 'data/sound27.m4a', '-map', '0:v', '-map', '1:a', '-c:a', 'copy']), '-vf', `scale=${w}:${H}:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', ...(H > 1000 ? ['-threads', '4', '-x264-params', 'rc-lookahead=12:sync-lookahead=0:ref=2:bframes=2'] : []), '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] }), end = new Promise(r => ff.on('close', r)), t = Date.now()
+  for (let f = A; f < N; f++) {
+    const s = await g.evaluate(async ([f, W]) => { const s = app.stage, c = s.r.domElement; s.draw(f, W, Math.round(W * 1636 / 3840)); const B = await new Promise(r => c.toBlob(r, 'image/jpeg', .96)); return new Promise(r => { const q = new FileReader(); q.onload = () => r(q.result.split(',')[1]); q.readAsDataURL(B) }) }, [f, +W])
+    if (!ff.stdin.write(Buffer.from(s, 'base64'))) await new Promise(r => ff.stdin.once('drain', r)); if (process.env.REST) await new Promise(r => setTimeout(r, +process.env.REST)); if (f % 100 === 99) console.log(f + 1, ((Date.now() - t) / 1000).toFixed(0) + ' s')
+  }
+  console.log('graphics error', await g.evaluate(() => app.stage.r.getContext().getError()), 'page errors', bad); ff.stdin.end(); console.log('ffmpeg', await end)
+} catch (e) { console.log(String(e).slice(0, 400)) } finally { await b.close() }

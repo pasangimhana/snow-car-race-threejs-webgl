@@ -1,0 +1,4 @@
+// runs a piece of script inside the page and prints what it returns: node tools/ask.mjs <file.js>      (`app` is the film and its stage)
+import { chromium } from 'playwright-core'; import { readFileSync } from 'fs'
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), stop = setTimeout(() => { console.log('stopped after 45 s'); b.close() }, 45000)
+try { const g = await b.newPage(); g.on('pageerror', e => console.log('error:', String(e).slice(0, 500))); await g.goto('http://127.0.0.1:5390/render.html?w=320&q=1'); await g.waitForFunction('window.ready', null, { timeout: 30000 }); await g.evaluate('window.ready'); const r = await g.evaluate(`(() => { ${readFileSync(process.argv[2], 'utf8')} })()`); console.log(typeof r === 'string' ? r : JSON.stringify(r)) } catch (e) { console.log(String(e).slice(0, 600)) } finally { clearTimeout(stop); await b.close().catch(() => { }) }

@@ -1,0 +1,3 @@
+// the snowman's long sums, beside the page. Two of these run: 'head' sends its list straight to 'rest'
+import { theHead, theScarf, theRest, parts } from './man_build.js'; import { clumps } from './man_clump.js'
+onmessage = async ({ data: { job, port, o } }) => { try { if (job === 'head') { const h = theHead(); port.postMessage({ list: h.list, shells: h.shells, table: h.table }); h.flight = theScarf(o); h.clumps = clumps(); postMessage(h, parts([h.bags, h.flight, h.clumps])) } else { const r = await theRest(o, new Promise(ok => port.onmessage = e => ok(e.data))); postMessage(r, parts(r)) } } catch (e) { setTimeout(() => { throw e }) } }

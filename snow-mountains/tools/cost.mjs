@@ -1,0 +1,6 @@
+// how long single pictures take on the graphics card, at the size the player uses: node tools/cost.mjs <frames> [w]
+import { chromium } from 'playwright-core'
+const [, , list, w = 960] = process.argv, b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), stop = setTimeout(() => { console.log('stopped after 25 s'); b.close() }, 25000)
+try { const g = await b.newPage(); g.on('pageerror', e => console.log('error:', String(e).slice(0, 300))); await g.goto(`http://127.0.0.1:5390/render.html?w=${w}&q=1`); await g.waitForFunction('window.ready', null, { timeout: 30000 }); await g.evaluate('window.ready')
+  for (const f of list.split(',').map(Number)) process.stdout.write(await g.evaluate(([f, w]) => { const s = app.stage, gl = s.r.getContext(), px = new Uint8Array(4), h = Math.round(w * 1636 / 3840), end = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), T = []; for (let k = 0; k < 4; k++) { const t = performance.now(); s.draw(f + k, w, h); end(); T.push(Math.round(performance.now() - t)) } return `${f}: first ${T[0]}, then ${T.slice(1).join(' ')}\n` }, [f, +w]))
+} catch (e) { console.log(String(e).slice(0, 200)) } finally { clearTimeout(stop); await b.close().catch(() => { }) }

@@ -1,0 +1,5 @@
+import numpy as np, cv2; from look import view; S = '/tmp/north-pole/'; Z = np.load(S + 'nine.npz'); p, n, T, uv, col = (Z['std_' + k] for k in ('p', 'n', 'T', 'uv', 'col')); im = cv2.imread('sheet.png')
+def shot(e, a, fv, W=1000, H=560):
+    o, on, ID, B, z = view(p, n, T, e, a, fv, W, H, col=np.sqrt(np.clip(col[:, :3], 0, 1)) * 1.2); t = T[np.maximum(ID, 0)]; u = (uv[t] * B[..., None]).sum(2); tx = u[..., 0] > 0; N = (n[t] * B[..., None]).sum(2); N /= np.linalg.norm(N, axis=2)[..., None] + 1e-9; c = cv2.remap(im, (u[..., 0] * 4096).astype(np.float32), ((1 - u[..., 1]) * 4096).astype(np.float32), cv2.INTER_LINEAR); lam = (.45 + .65 * np.abs(N @ np.array([.3, .4, .86])))[..., None]; o = np.where((tx & on)[..., None], np.clip(c * lam * 1.25, 0, 255), o); return o.astype(np.uint8)
+C = [((-4.4, 5.6, 1.7), (0, 0, .45), 24), ((-4.6, -5.6, 1.9), (0, -.4, .45), 24), ((0, 8, 1.0), (0, 0, .5), 15), ((-9, -.3, .8), (0, -.35, .5), 26), ((1.6, 3.6, 1.2), (.45, 1.3, .5), 26), ((0, -7, 1.2), (0, 0, .55), 17)]
+A = [shot(*c) for c in C]; cv2.imwrite(S + 'b3.jpg', np.vstack([np.hstack(A[i:i + 2]) for i in (0, 2, 4)]))

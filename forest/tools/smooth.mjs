@@ -1,0 +1,9 @@
+// does the lens ever jump? For every picture: how fast it turns (degrees a second) and moves beside our car (metres a second), and how much both change from one picture to the next: node tools/smooth.mjs
+import { chromium } from 'playwright-core'
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
+try { const g = await b.newPage(); g.on('pageerror', e => console.log('error', String(e).slice(0, 400))); await g.goto('http://127.0.0.1:5390/render.html?w=320&q=1'); await g.waitForFunction('window.ready', null, { timeout: 60000 })
+  const R = await g.evaluate(async () => { const T = await import('three'), C = await import('/js/cut.js'), s = app.stage, M4 = T.Matrix4, V3 = T.Vector3, o = [], N = C.SHOTS[0].b - 1; const deg = 180 / Math.PI; let q, v
+    for (let f = 0; f < N; f++) { const p = s.film.place(f), W = s.when(p), own = new M4(), red = new M4(); s.poses(W, own, red); const x = {}, M = s.view(p, own, x).clone(), e = M.elements, d = new V3(-e[8], -e[9], -e[10]), S = s.steady('car', W.race, new M4()).invert(), P = new V3(e[12], e[13], e[14]).applyMatrix4(S); d.transformDirection(S)
+      if (q) { const t = new V3().crossVectors(q.d, d).multiplyScalar(25 * deg), m = P.clone().sub(q.P).multiplyScalar(25); o.push([f, t.length(), m.length(), v ? t.clone().sub(v.t).length() : 0, v ? m.clone().sub(v.m).length() : 0]); v = { t, m } } q = { d, P } } return o })
+  for (let i = 0; i < R.length; i += 25) { const s = R.slice(i, i + 25), m = k => Math.max(...s.map(x => x[k])); console.log(`${String(i / 25).padStart(3)} s  turns ${m(1).toFixed(0)} deg/s  moves ${m(2).toFixed(1)} m/s   change per picture: ${m(3).toFixed(1)} deg/s at ${s.find(x => x[3] === m(3))[0]}, ${m(4).toFixed(2)} m/s at ${s.find(x => x[4] === m(4))[0]}`) }
+} finally { await b.close() }

@@ -1,0 +1,12 @@
+// what the sound needs to know of the film, one row per picture: how fast time runs, how far off and on which side our car and the rival are, how far outside the lens is, seconds into the pause.   node sound/times.mjs <out.json>
+import { writeFileSync } from 'fs'; import { at, FRAMES } from '../js/cut.js'; import { PAUSE, along } from '../js/pause.js'; import { START_ } from '../js/ride.js'
+const sub = (a, b) => a.map((x, i) => x - b[i]), len = a => Math.hypot(...a), rows = []
+for (let f = 0; f < FRAMES; f++) {
+  const o = at(f), q = at(Math.max(0, f - 1)), d = o.race - q.race, r = [(o.rival?.[0] ?? 0), 10.2 + (o.rival?.[1] ?? 0), .5]; let p = o.pos.slice(), a = o.aim.slice(); if (o.two) for (let i = 0; i < 3; i++) { p[i] += (o.two.pos[i] + (i < 2 ? r[i] : 0) - p[i]) * o.two.k; a[i] += (o.two.aim[i] + (i < 2 ? r[i] : 0) - a[i]) * o.two.k }
+  const z = sub(a, p), l = Math.hypot(z[0], z[1]) || 1, right = [z[1] / l, -z[0] / l, 0], side = c => { const v = sub(c, p); return (v[0] * right[0] + v[1] * right[1]) / Math.max(1.2, len(v)) }, own = [0, .3, .5]
+  const n = Math.hypot(...z), g = z.map(x => x / n); rows.push([o.name === q.name ? Math.max(0, d * 25 / 30) : -1, len(sub(own, p)), side(own), len(sub(r, p)), side(r), o.io, o.t >= 9.62 && o.t < 14.66 ? (o.t - 9.62) / 5.04 * PAUSE : -1, ...p, ...g].map(x => +x.toFixed(4)))
+}
+// when the parts of the scene land in their places while it is built (js/pause.js, js/world.js): [second of the film, what, metres ahead of our car, -1 left or 1 right]
+const built = []; { let last; for (let f = 0; f < FRAMES; f++) { const o = at(f), m = o.make; if (!m) { last = undefined; continue } const q = along((f / 25) - (START_ - PAUSE)), now = { x: m.x, road: m.road, q }; if (last) { const cross = (what, key, first, step, late, side) => { for (let k = Math.ceil((last[key] - late - first) / step); first + k * step <= now[key] - late; k++) { const s = first + k * step; if (first + k * step > last[key] - late) built.push([+((f - 1 + (s + late - last[key]) / Math.max(1e-6, now[key] - last[key])) / 25).toFixed(3), what, +(s - q).toFixed(1), side ?? (k & 1 ? 1 : -1)]) } }
+  cross('road', 'road', -110, 5, 13.5); cross('post', 'x', -160, 4.32, -31.5, -1); cross('post', 'x', -158, 4.32, -31.5, 1); cross('kerb', 'x', -160, 1.5, -27); cross('tree', 'x', -160, 3.1, -24) } last = now } }
+writeFileSync(process.argv[2] + '.built', JSON.stringify(built)); writeFileSync(process.argv[2], JSON.stringify(rows)); console.log(rows.length)

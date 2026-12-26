@@ -1,0 +1,6 @@
+// the pause in numbers: what the first and last pictures join, and how fast the lens goes: node tools/joins.mjs
+import * as C from '../js/cut.js'; import { START_ } from '../js/ride.js'; import { PAUSE } from '../js/pause.js'
+const A = Math.round((START_ - PAUSE) * 25), B = Math.round(START_ * 25), n = (v, k = 3) => v.map(x => x.toFixed(k)).join(' '); console.log('pictures', C.FRAMES, 'pause', A, 'to', B)
+for (const f of [A - 2, A - 1, A, A + 1, B - 2, B - 1, B, B + 1]) { const a = C.at(f); console.log(f, 'race', a.race.toFixed(2), 'lens', n(a.pos), 'aim', n(a.aim), a.fov.toFixed(2), 'rival', n(a.rival), 'calm', a.calm.toFixed(2), 'dig', a.dig?.toFixed(2)) }
+let q, w, o = []; for (let f = A; f < B; f++) { const a = C.at(f), d = a.aim.map((v, i) => v - a.pos[i]), l = Math.hypot(...d), e = d.map(v => v / l); if (q) o.push([f, Math.hypot(...a.pos.map((v, i) => v - q[i])) * 25, Math.acos(Math.min(1, e.reduce((s, v, i) => s + v * w[i], 0))) * 180 / Math.PI * 25]); q = a.pos; w = e }
+for (let i = 0; i < o.length; i += 25) { const s = o.slice(i, i + 25); console.log(((i / 25)).toFixed(0).padStart(3) + ' s  fastest ' + Math.max(...s.map(x => x[1])).toFixed(1) + ' m/s   turns ' + Math.max(...s.map(x => x[2])).toFixed(0) + ' degrees/s') }

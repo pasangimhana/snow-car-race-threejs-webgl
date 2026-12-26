@@ -1,0 +1,1 @@
+{ "name": "lambo-vs-snowman", "private": true, "type": "module", "scripts": { "start": "python3 serve.py 5390" }, "devDependencies": { "playwright-core": "^1.50.0" } }

@@ -1,0 +1,5 @@
+// looks at one frame from free cameras: node tools/views.mjs <frame> <name> "x,y,z,ax,ay,az,fov" ...   -> shots/<name>_<i>.jpg
+import { chromium } from 'playwright-core'
+const [, , f, name, ...V] = process.argv, W = process.env.W ?? 900, b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), g = await b.newPage(); g.on('console', m => m.type() === 'error' && console.log('page:', m.text().slice(0, 800))); g.on('pageerror', e => console.log('error:', String(e).slice(0, 500)))
+await g.goto(`http://127.0.0.1:5390/render.html?w=${W}&q=${process.env.Q ?? 1.5}`); await g.waitForFunction('window.ready', null, { timeout: 60000 }); await g.evaluate('window.ready'); if (process.env.EVAL) console.log(JSON.stringify(await g.evaluate(process.env.EVAL)))
+for (const [i, v] of V.entries()) { const a = v.split(',').map(Number); await g.evaluate(([a, f, n]) => { look(a.slice(0, 3), a.slice(3, 6), a[6]); return shot(f, n) }, [a, +f, name + i]) } await b.close()

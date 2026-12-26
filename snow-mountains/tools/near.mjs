@@ -1,0 +1,6 @@
+// looks at one place of our car from a chosen spot: node tools/near.mjs <frame> <name> <pos x,y,z> <aim x,y,z> <fov> [w|c] ...   w: places in the wheel's own space, c: the car's
+import { chromium } from 'playwright-core'
+const A = process.argv.slice(2), b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), g = await b.newPage(); g.on('pageerror', e => console.log(String(e).slice(0, 500))); g.on('console', m => m.type() === 'error' && console.log(m.text().slice(0, 600)))
+await g.goto('http://127.0.0.1:5390/render.html?w=1600&q=1.25&full=1&' + (process.env.EXTRA ?? '')); await g.waitForFunction('window.ready', null, { timeout: 60000 }); await g.evaluate('window.ready')
+for (let i = 0; i < A.length; i += 6) console.log(A[i + 1], JSON.stringify(await g.evaluate(async ([f, n, p, a, fov, s]) => { const e = stage.W.elements, m = q => s === 'c' ? q : [0, 1, 2].map(k => e[k] * q[0] + e[k + 4] * q[1] + e[k + 8] * q[2] + e[k + 12]); if (p === '-') look(null); else look(m(p.split(',').map(Number)), m(a.split(',').map(Number)), +fov); return [m([0, 0, 0]), await shot(+f, n)] }, A.slice(i, i + 6))))
+await b.close()
